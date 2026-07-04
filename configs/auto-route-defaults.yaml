@@ -29,6 +29,9 @@ provider_models:
     # Verify live IDs with `cursor-agent --list-models`.
     high: gpt-5.4-high
     mid: gemini-3-pro
+  antigravity:
+    high: null  # uses first available model from detect-providers.sh
+    mid: null
 
 # Chairman defaults — used by SKILL.md STEP 1.7 selection algorithm.
 # Per-provider tier used when the auto-select algorithm picks that provider as Chairman.
@@ -40,6 +43,7 @@ chairman_defaults:
   nvidia_nim: deepseek-ai/deepseek-v4-pro
   minimax: MiniMax-M3.1-Flash
   cursor_cli: gpt-5.4-high
+  antigravity: null  # uses first available model from detect-providers.sh
 
 # Explicit override for the Chairman across all sessions.
 # Leave null/commented to use the STEP 1.7 selection algorithm.

@@ -15,7 +15,7 @@
 </p>
 
 <p align="center">
-  Claude Code · Codex · Gemini CLI · OpenCode
+  Claude Code · Codex · Gemini CLI · Antigravity CLI · OpenCode
 </p>
 
 The council assigns a hard question to deliberately different analytical personas, keeps
@@ -39,7 +39,7 @@ Then convene the full council, a faster panel, or a two-member dialectic:
 /council --duo Should we use microservices or a monolith?
 ```
 
-For Codex, Gemini CLI, or OpenCode, clone once and use the matching installer flag:
+For Codex, Gemini CLI, Antigravity CLI, or OpenCode, clone once and use the matching installer flag:
 
 ```bash
 git clone https://github.com/0xNyk/council-of-high-intelligence.git
@@ -47,6 +47,7 @@ cd council-of-high-intelligence
 
 ./install.sh --codex-only
 ./install.sh --gemini-only
+./install.sh --antigravity-only
 ./install.sh --opencode-only
 ```
 
@@ -181,6 +182,7 @@ family does not play both sides of a disagreement.
 | Native host subagents | Available through the active supported client |
 | OpenAI | `codex` executable |
 | Google | `gemini` executable |
+| Google (Antigravity) | `agy` executable whose `agy models` call lists a Gemini model, so the CLI must be signed in |
 | Ollama | `ollama` executable |
 | NVIDIA NIM | `NVIDIA_API_KEY` |
 | MiniMax | Supports `MiniMax-M4`, `MiniMax-M3.1-Flash` and `MiniMax-M3`. `MINIMAX_API_KEY`; each detection run sends it as a Bearer token to the regional `/models` endpoint. `MINIMAX_REGION=cn` uses `api.minimax.cn` for discovery and sends council prompts there instead of the global `api.minimax.io` endpoint. |
@@ -205,6 +207,8 @@ native host.
 ./install.sh --codex-only            # Codex only
 ./install.sh --gemini                # Claude Code + Gemini CLI
 ./install.sh --gemini-only           # Gemini CLI only
+./install.sh --antigravity           # Claude Code + Antigravity CLI
+./install.sh --antigravity-only      # Antigravity CLI only
 ./install.sh --opencode              # Claude Code + OpenCode
 ./install.sh --opencode-only         # OpenCode only
 ./install.sh --copy-configs          # Include provider-routing templates
@@ -212,7 +216,11 @@ native host.
 ```
 
 Custom target directories are supported through `--claude-dir`, `--codex-dir`,
-`--gemini-dir`, and `--opencode-dir`. Run `./install.sh --help` for the current contract.
+`--gemini-dir`, `--antigravity-dir`, and `--opencode-dir`. Run `./install.sh --help` for the
+current contract.
+
+The Antigravity install is a [local plugin](https://antigravity.google/docs/plugins) under
+`~/.gemini/config/plugins/council-of-high-intelligence/`. Check it with `agy plugin list`.
 
 ## Verify the checkout
 
@@ -220,6 +228,7 @@ Custom target directories are supported through `--claude-dir`, `--codex-dir`,
 ./scripts/council-simulation-checklist.sh
 ./install.sh --dry-run --codex
 ./install.sh --dry-run --gemini
+./install.sh --dry-run --antigravity
 ./install.sh --dry-run --opencode
 ```
 
@@ -233,6 +242,7 @@ execution checkpoints, verdict fields, and installer behavior. Use the
 SKILL.md                    canonical coordinator protocol
 SKILL.codex.md              Codex host mirror
 SKILL.gemini.md             Gemini CLI host mirror
+SKILL.antigravity.md        Antigravity CLI host mirror
 SKILL.opencode.md           OpenCode host mirror
 agents/                     19 grounded persona contracts
 configs/                    provider and model-routing examples

@@ -61,6 +61,20 @@ else
   providers+=("$(json_provider "google" "false" "gemini_cli" "${gemini_bin:-not_found}" '')")
 fi
 
+# Google via Antigravity CLI
+agy_bin="$(check_command agy)"
+agy_models=""
+if [[ -n "$agy_bin" ]]; then
+  # Ask the CLI for its live model IDs: they change often, and an unknown ID
+  # makes `agy --model` exit non-zero. The list also needs a signed-in CLI.
+  agy_models="$(run_with_timeout agy models | awk '/^gemini-[A-Za-z0-9._-]+/ {printf "%s\"%s\"", sep, $1; sep=","}' || true)"
+fi
+if [[ -n "$agy_models" ]]; then
+  providers+=("$(json_provider "antigravity" "true" "antigravity_cli" "$agy_bin" "$agy_models")")
+else
+  providers+=("$(json_provider "antigravity" "false" "antigravity_cli" "${agy_bin:-not_found}" '')")
+fi
+
 # Ollama (local models)
 ollama_bin="$(check_command ollama)"
 ollama_available=false
