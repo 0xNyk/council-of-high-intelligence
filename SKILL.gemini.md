@@ -144,9 +144,9 @@ For seats whose provider archetype is `openai_compatible_api` (NVIDIA NIM today;
 
 - Read `base_url` and `api_key_env` from the seat config (or detection JSON for auto-routing).
 - Resolve the API key from the env var at routing time. Never inline.
-- POST to `{base_url}/chat/completions` with an OpenAI-compatible payload (system+user messages, `temperature: 0.7`, `max_tokens: 1200`).
+- POST to `{base_url}/chat/completions` with an OpenAI-compatible payload (system+user messages, `temperature: 0.7`, `max_tokens: 4000`).
 - Extract `.choices[0].message.content`. If empty or non-2xx, mark the seat `degraded` and apply the standard fallback (anthropic per the agent's `model` frontmatter).
-- Per-seat timeout: 90 seconds (hosted open-weight endpoints are slower than first-party APIs).
+- Per-seat timeout: 240 seconds (hosted open-weight endpoints are slower than first-party APIs).
 - The Round 2 anonymization protocol (Step 4) and Chairman selection (Step 5) apply equally to NIM seats — no special-case logic.
 
 ### Step 4: Deliberation Rounds
