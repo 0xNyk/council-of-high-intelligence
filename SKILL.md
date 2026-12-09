@@ -314,7 +314,7 @@ PROMPT_FILE="$(mktemp)"
 cat > "$PROMPT_FILE" <<'COUNCIL_PROMPT_EOF'
 {full prompt}
 COUNCIL_PROMPT_EOF
-codex exec -c model="{model}" -c auto_approve=true "$(cat "$PROMPT_FILE")" 2>/dev/null
+codex exec --skip-git-repo-check -c model="{model}" -c auto_approve=true "$(cat "$PROMPT_FILE")" </dev/null 2>/dev/null
 rm -f "$PROMPT_FILE"
 ```
 4. Capture stdout as the member's output. Timeout: 60 seconds.
@@ -375,15 +375,15 @@ curl -sS -X POST "{base_url}/chat/completions" \
        --arg model "{model}" \
        --arg prompt "{full prompt}" \
        --arg system "You are operating as a council member in a structured deliberation." \
-       '{model: $model, messages: [{role:"system",content:$system},{role:"user",content:$prompt}], temperature: 0.7, max_tokens: 1200}')" \
+       '{model: $model, messages: [{role:"system",content:$system},{role:"user",content:$prompt}], temperature: 0.7, max_tokens: 4000}')" \
   2>/dev/null | jq -r '.choices[0].message.content // empty'
 ```
-5. Capture stdout as the member's output. Timeout: 90 seconds (hosted open-weight endpoints are slower than first-party APIs).
+5. Capture stdout as the member's output. Timeout: 240 seconds (hosted open-weight endpoints are slower than first-party APIs).
 6. If the response is empty or jq fails to extract `.choices[0].message.content`, treat as a failed call and apply the Fallback rule.
 
 For auto-detection of NIM specifically (when no `--models` mapping is provided), `scripts/detect-providers.sh` emits an `nvidia_nim` entry with `exec_method: "openai_compatible_api"` and `binary` set to the endpoint URL — the routing algorithm then assigns NIM seats just like any other detected provider.
 
-For auto-detection of MiniMax, the same script emits a `minimax` entry with `exec_method: "openai_compatible_api"` when `MINIMAX_API_KEY` is set. `binary` is the regional endpoint URL (`https://api.minimax.io/v1` globally, or `https://api.minimaxi.com/v1` when `MINIMAX_REGION=cn`); the coordinator resolves the key from `MINIMAX_API_KEY` at routing time. Default routing models are `MiniMax-M3.1-Flash` (high, Chairman default) and `MiniMax-M3` (mid). These defaults only apply to auto-routing: preserve explicit model IDs in `--models` and project configuration, including legacy or custom routes. Direct Flash uses adaptive thinking by default; omit thinking/effort overrides in the standard request (do not send disabled thinking, `reasoning_effort: none`, `service_tier`, or `reasoning_split: false`).
+For auto-detection of MiniMax, the same script emits a `minimax` entry with `exec_method: "openai_compatible_api"` when `MINIMAX_API_KEY` is set. `binary` is the regional endpoint URL (`https://api.minimax.io/v1` globally, or `https://api.minimax.cn/v1` when `MINIMAX_REGION=cn`); the coordinator resolves the key from `MINIMAX_API_KEY` at routing time. Default routing models are `MiniMax-M3.1-Flash` (high, Chairman default) and `MiniMax-M3` (mid). Use `MiniMax-M4` for an explicit M4 seat. These defaults only apply to auto-routing: preserve explicit model IDs in `--models` and project configuration, including legacy or custom routes. Direct Flash uses adaptive thinking by default; omit thinking/effort overrides in the standard request (do not send disabled thinking, `reasoning_effort: none`, `service_tier`, or `reasoning_split: false`).
 
 **Fallback**: If any external provider call fails or times out, log `[FALLBACK] {member} failed on {provider}/{model}. Falling back to anthropic/{frontmatter_model}.` and re-run as a Claude subagent. Skip the failed provider for remaining rounds.
 

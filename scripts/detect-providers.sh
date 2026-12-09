@@ -114,20 +114,20 @@ if [[ -n "${NVIDIA_API_KEY:-}" ]]; then
       nim_available=true
     fi
     # Default model suggestions (verify live IDs at build.nvidia.com/models).
-    nim_models='"deepseek-ai/deepseek-v4-pro","moonshotai/kimi-k2.6","z-ai/glm-5.1","qwen/qwen3.5-397b-a17b"'
+    nim_models='"deepseek-ai/deepseek-v4-pro","moonshotai/kimi-k2.6","minimaxai/minimax-m2.7","z-ai/glm-5.1","qwen/qwen3.5-397b-a17b"'
   fi
 fi
 providers+=("$(json_provider "nvidia_nim" "$nim_available" "openai_compatible_api" "$nim_endpoint" "$nim_models")")
 
 # MiniMax (OpenAI-compatible hosted endpoint). Two regional roots:
-# global at api.minimax.io and China at api.minimaxi.com.
+# global at api.minimax.io and China at api.minimax.cn.
 # Detection: MINIMAX_API_KEY env var + optional reachability check.
 # Select the China endpoint with MINIMAX_REGION=cn.
 mm_available=false
 mm_models=""
 mm_region="${MINIMAX_REGION:-global}"
 case "$mm_region" in
-  cn|cn_zh|CN) mm_endpoint="https://api.minimaxi.com/v1" ;;
+  cn|cn_zh|CN) mm_endpoint="https://api.minimax.cn/v1" ;;
   *) mm_endpoint="https://api.minimax.io/v1" ;;
 esac
 if [[ -n "${MINIMAX_API_KEY:-}" ]]; then
@@ -145,7 +145,7 @@ if [[ -n "${MINIMAX_API_KEY:-}" ]]; then
     mm_available=true
   fi
   # Current routing models (verify live IDs at platform.minimax.io/docs).
-  mm_models='"MiniMax-M3.1-Flash","MiniMax-M3"'
+  mm_models='"MiniMax-M3.1-Flash","MiniMax-M4","MiniMax-M3"'
 fi
 providers+=("$(json_provider "minimax" "$mm_available" "openai_compatible_api" "$mm_endpoint" "$mm_models")")
 

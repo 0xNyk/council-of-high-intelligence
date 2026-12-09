@@ -15,7 +15,7 @@ import unittest
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
-MODELS = ["MiniMax-M3.1-Flash", "MiniMax-M3"]
+MODELS = ["MiniMax-M3.1-Flash", "MiniMax-M4", "MiniMax-M3"]
 
 
 class MiniMaxRouting(unittest.TestCase):
@@ -88,7 +88,7 @@ if "-o" not in args:
                 {"role": "system", "content": "You are operating as a council member in a structured deliberation."},
                 {"role": "user", "content": prompt},
             ],
-            "temperature": 0.7, "max_tokens": 1200,
+            "temperature": 0.7, "max_tokens": 4000,
         })
         # Exact payload equality also excludes disabled thinking, none effort,
         # service_tier, and reasoning_split overrides rejected by direct Flash.
@@ -103,14 +103,14 @@ if "-o" not in args:
                 self.assertTrue(provider["available"])
                 self.assertEqual(provider["models"], MODELS)
                 self.assertEqual(provider["exec_method"], "openai_compatible_api")
-                host = "api.minimax.io" if region == "global" else "api.minimaxi.com"
+                host = "api.minimax.io" if region == "global" else "api.minimax.cn"
                 self.assertEqual(provider["binary"], f"https://{host}/v1")
         self.assertFalse(self.detect(MINIMAX_API_KEY="offline-fixture", CURL_FAIL="1")["minimax"]["available"])
         for request in self.requests():
             self.assertNotIn("offline-fixture", " ".join(request["args"]))
 
     def test_defaults_examples_and_nim_suggestions(self):
-        self.assertEqual(list(self.defaults["provider_models"]["minimax"].values()), MODELS)
+        self.assertEqual(list(self.defaults["provider_models"]["minimax"].values()), ["MiniMax-M3.1-Flash", "MiniMax-M3"])
         self.assertEqual(self.defaults["chairman_defaults"]["minimax"], MODELS[0])
         example = yaml.safe_load((ROOT / "configs/provider-model-slots.minimax.example.yaml").read_text())
         self.assertEqual(example["fallback"]["model"], MODELS[0])
@@ -119,16 +119,16 @@ if "-o" not in args:
         for seat in seats:
             self.dispatch("SKILL.md", seat["base_url"], seat["model"])
         nim = self.detect(NVIDIA_API_KEY="nvapi-offline-fixture")["nvidia_nim"]
-        self.assertEqual(nim["models"], ["deepseek-ai/deepseek-v4-pro", "moonshotai/kimi-k2.6", "z-ai/glm-5.1", "qwen/qwen3.5-397b-a17b"])
+        self.assertEqual(nim["models"], ["deepseek-ai/deepseek-v4-pro", "moonshotai/kimi-k2.6", "minimaxai/minimax-m2.7", "z-ai/glm-5.1", "qwen/qwen3.5-397b-a17b"])
         nim_example = yaml.safe_load((ROOT / "configs/provider-model-slots.nim.example.yaml").read_text())
-        self.assertEqual(nim_example["seats"]["lao-tzu"]["provider"], "anthropic")
+        self.assertEqual(nim_example["seats"]["lao-tzu"]["model"], "minimaxai/minimax-m2.7")
         self.assertEqual(len(nim_example["seats"]), 8)
 
     def test_detected_defaults_reach_http_boundary_in_both_regions(self):
         for region in ("global", "cn"):
             provider = self.detect(MINIMAX_API_KEY="offline-fixture", MINIMAX_REGION=region)["minimax"]
             for skill in ("SKILL.md", "SKILL.opencode.md"):
-                for model in self.defaults["provider_models"]["minimax"].values():
+                for model in MODELS:
                     with self.subTest(region=region, skill=skill, model=model):
                         self.dispatch(skill, provider["binary"], model)
 
