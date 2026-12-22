@@ -10,16 +10,14 @@ direct access to the agent files or shell scripts.
 
 Run directly::
 
-    python server.py                         # stdio transport (default)
-    python server.py --transport sse         # SSE transport
+    python -m council_mcp.server              # stdio transport
 
-Or point your MCP client config at this file.
+Or point your MCP client config at the ``council mcp`` CLI command.
 """
 
 from __future__ import annotations
 
 import json
-import sys
 from typing import Any, Optional
 
 from mcp.server.fastmcp import FastMCP
@@ -393,24 +391,31 @@ async def select_panel(
 # ---------------------------------------------------------------------------
 
 @mcp.tool()
-async def detect_providers() -> str:
+async def detect_providers(
+    probe: bool = False,
+    refresh: bool = False,
+) -> str:
     """
     Detect available LLM providers on the system.
 
-    Runs the detect-providers.sh script and returns structured info
-    about each provider (Anthropic, OpenAI/Codex, Google/Agy, Ollama,
-    NVIDIA NIM, Cursor CLI) including availability and supported models.
+    By default (``probe=False``), performs passive local discovery (binaries on
+    ``PATH`` and API-key env vars) using cached results without contacting
+    external provider endpoints. Pass ``probe=True`` to run
+    ``scripts/detect-providers.sh`` for live verification (with ``refresh=True``
+    to bypass the in-memory cache).
     """
     try:
-        providers = _detect_providers()
+        providers = _detect_providers(probe=probe, refresh=refresh)
     except (FileNotFoundError, RuntimeError) as exc:
         providers = fallback_anthropic_only()
         return json.dumps({
             "warning": f"Detection failed: {exc}. Using Anthropic-only fallback.",
+            "mode": "probe" if probe else "local",
             "providers": [p.model_dump() for p in providers],
         }, indent=2)
 
     return json.dumps({
+        "mode": "probe" if probe else "local",
         "providers": [p.model_dump() for p in providers],
         "available_count": sum(1 for p in providers if p.available),
         "multi_provider": sum(1 for p in providers if p.available) >= 2,
@@ -431,16 +436,16 @@ async def compute_routing(
     Compute the member-to-provider routing table (STEP 1).
 
     Supports three routing paths:
-      - Auto-routing (default): detects providers, applies polarity
-        separation, spread, affinity, and tier matching.
-      - Manual routing: loads a YAML seat mapping file.
+      - Auto-routing (default): uses cached/local provider detection, applies
+        polarity separation, spread, affinity, and tier matching.
+      - Manual routing: loads a YAML seat mapping file under ``configs/``.
       - No routing: all members on Anthropic with frontmatter defaults.
 
     Args:
         member_names: Comma-separated member short names.
-        models_config_path: Path to a provider-model-slots YAML file
-                            for manual routing. Relative paths resolve
-                            against the configs/ directory.
+        models_config_path: Relative path under ``configs/`` to a
+                            provider-model-slots YAML file for manual routing.
+                            Paths outside ``configs/`` are rejected.
         no_auto_route: If True, skip detection and use Claude-only defaults.
 
     Returns:
@@ -455,11 +460,14 @@ async def compute_routing(
     if no_auto_route:
         table = no_route(members)
     elif models_config_path:
-        config = load_model_slots(models_config_path)
+        try:
+            config = load_model_slots(models_config_path)
+        except (ValueError, FileNotFoundError) as exc:
+            return json.dumps({"error": str(exc)})
         table = manual_route(members, config)
     else:
         try:
-            providers = _detect_providers()
+            providers = _detect_providers(probe=False)
         except (FileNotFoundError, RuntimeError):
             providers = fallback_anthropic_only()
         table = auto_route(members, providers, _registry)
@@ -540,7 +548,7 @@ async def select_chairman_tool(
     names = [n.strip() for n in panel_members.split(",")]
 
     try:
-        providers = _detect_providers()
+        providers = _detect_providers(probe=False)
     except (FileNotFoundError, RuntimeError):
         providers = fallback_anthropic_only()
 
@@ -1181,10 +1189,4 @@ async def demos_resource() -> str:
 # ═══════════════════════════════════════════════════════════════════════════
 
 if __name__ == "__main__":
-    transport = "stdio"
-    if "--transport" in sys.argv:
-        idx = sys.argv.index("--transport")
-        if idx + 1 < len(sys.argv):
-            transport = sys.argv[idx + 1]
-
-    mcp.run(transport=transport)
+    mcp.run(transport="stdio")

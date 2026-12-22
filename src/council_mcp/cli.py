@@ -14,7 +14,7 @@ def main():
     args = parser.parse_args()
     
     if args.command == "mcp":
-        mcp.run()
+        mcp.run(transport="stdio")
     else:
         parser.print_help()
         sys.exit(1)

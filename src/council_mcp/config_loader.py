@@ -111,39 +111,51 @@ def load_auto_route_defaults() -> dict[str, Any]:
 
 def load_model_slots(path: str | Path) -> dict[str, Any]:
     """
-    Load a provider-model-slots YAML file.
+    Load a provider-model-slots YAML file from ``configs/``.
 
     Args:
-        path: Path to the YAML file.  If relative, resolved against
-              the ``configs/`` directory.
+        path: Relative path to a YAML file within ``configs/``.
+              Absolute paths and paths escaping ``configs/`` are rejected.
 
     Returns:
         Dictionary with ``profile``, ``strategy``, ``seats``,
         and ``fallback`` keys.
+
+    Raises:
+        ValueError: If ``path`` is empty, absolute, escapes ``configs/``,
+                    or does not have a ``.yaml``/``.yml`` extension.
+        FileNotFoundError: If the target file does not exist.
     """
-    p = Path(path)
-    if not p.is_absolute():
-        p = resolve_configs_dir() / p
-    return load_yaml(p)
+    raw_str = str(path).strip()
+    if not raw_str:
+        raise ValueError("models_config_path must not be empty.")
+
+    raw = Path(raw_str)
+    if raw.is_absolute():
+        raise ValueError(
+            f"models_config_path must be relative to configs/, got absolute path: {path!r}"
+        )
+
+    configs_dir = resolve_configs_dir().resolve()
+    candidate = (configs_dir / raw).resolve()
+    if not candidate.is_relative_to(configs_dir) or candidate == configs_dir:
+        raise ValueError(
+            f"models_config_path must stay within configs/: {path!r}"
+        )
+
+    if candidate.suffix.lower() not in (".yaml", ".yml"):
+        raise ValueError(
+            f"models_config_path must be a YAML file under configs/: {path!r}"
+        )
+
+    return load_yaml(candidate)
 
 
 def load_protocol_json() -> dict[str, Any]:
-    """
-    Load the protocol.json definition containing triads, duo pairs, and profiles.
+    """Load ``configs/protocol.json`` containing triads, duo pairs, and profiles."""
+    path = resolve_configs_dir() / "protocol.json"
+    if not path.is_file():
+        raise FileNotFoundError(f"Could not find protocol.json at {path}")
 
-    Checks ``configs/protocol.json`` first, then ``protocol.json`` in project root.
-    """
-    try:
-        path = resolve_configs_dir() / "protocol.json"
-        if path.is_file():
-            with open(path, encoding="utf-8") as fh:
-                return json.load(fh)
-    except FileNotFoundError:
-        pass
-
-    root_path = resolve_project_root() / "protocol.json"
-    if root_path.is_file():
-        with open(root_path, encoding="utf-8") as fh:
-            return json.load(fh)
-
-    raise FileNotFoundError("Could not find protocol.json in configs/ or project root.")
+    with open(path, encoding="utf-8") as fh:
+        return json.load(fh)

@@ -9,7 +9,7 @@ description = "Council of High Intelligence MCP Server"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
-    "mcp>=1.2.0",
+    "mcp>=1.2.0,<2",
     "pydantic>=2.0.0",
     "pyyaml>=6.0"
 ]

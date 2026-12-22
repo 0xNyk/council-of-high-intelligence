@@ -68,3 +68,15 @@ def test_profile_lookups(registry: CouncilRegistry):
     assert isinstance(lean, CouncilProfile)
     assert len(lean.members) == 5
     assert "torvalds" in lean.members
+
+
+def test_polarity_pairs_match_agent_frontmatter(registry: CouncilRegistry):
+    registry_pairs = {frozenset(pair) for pair in registry.get_all_polarity_pairs()}
+    frontmatter_pairs = {
+        frozenset((m.short_name, peer))
+        for m in registry.list_members()
+        for peer in m.council.polarity_pairs
+    }
+    assert registry_pairs == frontmatter_pairs
+    assert frozenset(("sutskever", "machiavelli")) in registry_pairs
+    assert frozenset(("socrates", "watts")) in registry_pairs

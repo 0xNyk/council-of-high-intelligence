@@ -2,7 +2,7 @@
 Council of High Intelligence — Council Registry.
 
 Parses agent ``.md`` files and maintains an in-memory registry of all
-18 council members, 20 pre-defined triads, 13 duo polarity pairs,
+18 council members, 20 pre-defined triads, 13 duo pairs, 15 polarity pairs,
 and 3 council profiles.
 
 Usage::
