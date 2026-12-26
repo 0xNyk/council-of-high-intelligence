@@ -142,11 +142,12 @@ If live seats drop below `hard_min_live_seats`, switch to fully simulated mode f
 
 ### Step 3.5: OpenAI-Compatible Seats (NIM and future)
 
-For seats whose provider archetype is `openai_compatible_api` (NVIDIA NIM today; Together / Fireworks / vLLM in the future), dispatch via HTTP rather than the host runtime's `spawn_agent`:
+For seats whose provider archetype is `openai_compatible_api` (NVIDIA NIM and MiniMax today; Together / Fireworks / vLLM in the future), dispatch via HTTP rather than the host runtime's `spawn_agent`:
 
 - Read `base_url` and `api_key_env` from the seat config (or detection JSON for auto-routing).
 - Resolve the API key from the env var at routing time. Never inline.
 - POST to `{base_url}/chat/completions` with an OpenAI-compatible payload (system+user messages, `temperature: 0.7`, `max_tokens` from the seat config, default `4000`). Reasoning models need `max_tokens: 4096` or more, or they can return an empty or truncated answer.
+- MiniMax auto-routing uses `MiniMax-M3.1-Flash` first (high/Chairman) and `MiniMax-M3` (mid), with global/CN endpoints from detection. Use `MiniMax-M4` for an explicit M4 seat. Preserve explicit legacy/custom model IDs. For direct Flash, leave thinking/effort unset to use adaptive defaults; do not send disabled thinking, `reasoning_effort: none`, `service_tier`, or `reasoning_split: false`.
 - Extract `.choices[0].message.content`. If empty or non-2xx, mark the seat `degraded` and apply the standard fallback (anthropic per the agent's `model` frontmatter).
 - Per-seat timeout: the seat's `timeout_seconds`, default 240 seconds (hosted open-weight endpoints are slower than first-party APIs).
 - If `finish_reason` is `length`, log `[TRUNCATED] {member} on {provider}/{model} hit max_tokens={max_tokens}`. Keep a non-empty answer but record the seat as `truncated` in the verdict metadata; an empty truncated answer is a failed call.
