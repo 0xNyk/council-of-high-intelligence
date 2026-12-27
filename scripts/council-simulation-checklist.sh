@@ -284,8 +284,9 @@ fi
 # --- Install script checks ---
 
 if command -v shellcheck >/dev/null 2>&1; then
-  shellcheck install.sh
-  pass "shellcheck passed for install.sh"
+  # Match CI lint.yml, which checks all three shell scripts.
+  shellcheck install.sh scripts/detect-providers.sh scripts/council-simulation-checklist.sh
+  pass "shellcheck passed for install.sh, scripts/detect-providers.sh, and scripts/council-simulation-checklist.sh"
 else
   warn "shellcheck not installed; skipped"
 fi
@@ -295,6 +296,49 @@ pass "opencode agent converter regression tests passed without site packages"
 
 TMP_LOG_DIR="$(mktemp -d)"
 trap 'rm -rf "${TMP_LOG_DIR}"' EXIT
+
+# --- Regression checks: install dir flags and prompt dispatch templates ---
+
+# install.sh must reject an empty or option-like value for every --*-dir flag
+# (fixed in #99). HOME points into the temp dir so a regression cannot touch a
+# real install target.
+for dir_flag in --claude-dir --codex-dir --gemini-dir --opencode-dir; do
+  if HOME="${TMP_LOG_DIR}/home" ./install.sh --dry-run "${dir_flag}" "" >"${TMP_LOG_DIR}/dir-flag.log" 2>&1; then
+    fail "install.sh accepted an empty value for ${dir_flag}"
+  fi
+  grep -q -- "${dir_flag} requires a path argument" "${TMP_LOG_DIR}/dir-flag.log" || fail "install.sh rejected empty ${dir_flag} without the expected error"
+  if HOME="${TMP_LOG_DIR}/home" ./install.sh "${dir_flag}" --dry-run >"${TMP_LOG_DIR}/dir-flag.log" 2>&1; then
+    fail "install.sh accepted option-like value --dry-run for ${dir_flag}"
+  fi
+  grep -q -- "${dir_flag} requires a path argument" "${TMP_LOG_DIR}/dir-flag.log" || fail "install.sh rejected option-like ${dir_flag} without the expected error"
+  if HOME="${TMP_LOG_DIR}/home" ./install.sh --dry-run "${dir_flag}" >"${TMP_LOG_DIR}/dir-flag.log" 2>&1; then
+    fail "install.sh accepted ${dir_flag} with no value"
+  fi
+done
+pass "install.sh rejects empty, missing, and option-like --*-dir values"
+
+# Dispatch templates must not splice {full prompt} into a command line, quoted
+# or not: the placeholder is substituted before the shell parses the command, so
+# quotes, backticks, or $(...) in prompt text would execute. The only allowed
+# occurrence is a line holding nothing but the placeholder, i.e. the body of a
+# quoted heredoc. Prose that names the placeholder in backticks is fine.
+prompt_leaks=""
+for skill_file in SKILL.md SKILL.codex.md SKILL.gemini.md SKILL.opencode.md; do
+  while IFS= read -r prompt_line; do
+    trimmed="${prompt_line#"${prompt_line%%[![:space:]]*}"}"
+    trimmed="${trimmed%"${trimmed##*[![:space:]]}"}"
+    [[ "${trimmed}" == "{full prompt}" ]] && continue
+    if [[ "${prompt_line}" == *"\"{full prompt}\""* || "${prompt_line}" == *"'{full prompt}'"* ]] \
+      || grep -Eq '(cursor-agent|codex exec|gemini |ollama run|--arg prompt)' <<< "${prompt_line}"; then
+      prompt_leaks+="${skill_file}: ${trimmed}"$'\n'
+    fi
+  done < <(grep -F '{full prompt}' "${skill_file}" || true)
+done
+if [[ -n "${prompt_leaks}" ]]; then
+  printf '%s' "${prompt_leaks}" >&2
+  fail "{full prompt} is inlined into a dispatch command; pass it through a quoted heredoc instead"
+fi
+pass "no dispatch template inlines {full prompt} into a command line"
 
 ./install.sh --dry-run >"${TMP_LOG_DIR}/dry-run.log"
 pass "install.sh --dry-run completed"

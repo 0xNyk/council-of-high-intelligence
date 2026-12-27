@@ -16,7 +16,9 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Build release tarball
         run: |
@@ -37,7 +39,9 @@ jobs:
         # would execute as command substitutions (this bit v1.2.0).
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
-          awk "/^## \[${VERSION}\]/{found=1; next} found && /^## /{exit} found{print}" CHANGELOG.md > "${RUNNER_TEMP}/release-notes.md"
+          # Literal prefix match via index(), so dots or other regex characters in the
+          # tag-derived version are never interpreted as a pattern.
+          awk -v version="${VERSION}" 'index($0, "## [" version "]") == 1 {found=1; next} found && /^## /{exit} found{print}' CHANGELOG.md > "${RUNNER_TEMP}/release-notes.md"
 
       - name: Create GitHub release
         env:
