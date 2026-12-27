@@ -43,7 +43,7 @@ EOF
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --claude-dir)
-      if [[ $# -lt 2 ]]; then
+      if [[ $# -lt 2 || -z "$2" || "$2" == -* ]]; then
         echo "Error: --claude-dir requires a path argument" >&2
         usage
         exit 1
@@ -52,7 +52,7 @@ while [[ $# -gt 0 ]]; do
       shift 2
       ;;
     --codex-dir)
-      if [[ $# -lt 2 ]]; then
+      if [[ $# -lt 2 || -z "$2" || "$2" == -* ]]; then
         echo "Error: --codex-dir requires a path argument" >&2
         usage
         exit 1
@@ -61,7 +61,7 @@ while [[ $# -gt 0 ]]; do
       shift 2
       ;;
     --gemini-dir)
-      if [[ $# -lt 2 ]]; then
+      if [[ $# -lt 2 || -z "$2" || "$2" == -* ]]; then
         echo "Error: --gemini-dir requires a path argument" >&2
         usage
         exit 1
@@ -70,7 +70,7 @@ while [[ $# -gt 0 ]]; do
       shift 2
       ;;
     --opencode-dir)
-      if [[ $# -lt 2 ]]; then
+      if [[ $# -lt 2 || -z "$2" || "$2" == -* ]]; then
         echo "Error: --opencode-dir requires a path argument" >&2
         usage
         exit 1

@@ -9,7 +9,7 @@
     {
       "name": "council",
       "source": "./",
-      "description": "18 AI personas deliberate your hardest decisions — structured multi-round deliberation with genuine model diversity. One command: /council",
+      "description": "19 AI personas deliberate your hardest decisions — structured multi-round deliberation with genuine model diversity. One command: /council",
       "version": "1.2.0"
     }
   ]

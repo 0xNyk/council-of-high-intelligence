@@ -153,7 +153,7 @@ providers+=("$(json_provider "minimax" "$mm_available" "openai_compatible_api" "
 
 available_count=0
 for p in "${providers[@]}"; do
-  if echo "$p" | grep -q '"available":true'; then
+  if grep -q '"available":true' <<< "$p"; then
     ((available_count+=1))
   fi
 done
