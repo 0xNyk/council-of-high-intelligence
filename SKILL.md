@@ -370,14 +370,17 @@ Cursor is a model **aggregator** — one binary (`cursor-agent`) serves GPT-5.x,
 1. Read and extract identity sections (same as codex_exec above).
 2. Resolve credentials at runtime: read `api_key_env` from the seat config and look up the value from the environment. If the env var is unset or empty, fall back to anthropic per the Fallback rule below — do NOT inline a placeholder.
 3. Read `base_url` from the seat config (e.g. `https://integrate.api.nvidia.com/v1` for NIM).
-4. Construct an OpenAI-compatible `/chat/completions` call. The Authorization header is passed via process substitution (`-H @<(…)`) so the API key never appears in the process argv (visible to any local user via `ps`):
+4. Construct an OpenAI-compatible `/chat/completions` call. The Authorization header is passed via process substitution (`-H @<(…)`) so the API key never appears in the process argv (visible to any local user via `ps`). The prompt is read from a quoted heredoc for the same reason as the CLI paths above — never splice `{full prompt}` into the double-quoted `--arg` directly:
 ```bash
 RESP="$(curl -sS --max-time {timeout_seconds} -X POST "{base_url}/chat/completions" \
   -H @<(printf 'Authorization: Bearer %s\n' "${!api_key_env}") \
   -H "Content-Type: application/json" \
   -d "$(jq -nc \
        --arg model "{model}" \
-       --arg prompt "{full prompt}" \
+       --arg prompt "$(cat <<'COUNCIL_PROMPT_EOF'
+{full prompt}
+COUNCIL_PROMPT_EOF
+)" \
        --arg system "You are operating as a council member in a structured deliberation." \
        --argjson max_tokens {max_tokens} \
        '{model: $model, messages: [{role:"system",content:$system},{role:"user",content:$prompt}], temperature: 0.7, max_tokens: $max_tokens}')" \

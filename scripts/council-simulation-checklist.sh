@@ -239,7 +239,7 @@ pass "Verdict template dedup check done"
 pass "detect-providers.sh exists and is executable"
 
 if detect_output="$(bash scripts/detect-providers.sh 2>/dev/null)"; then
-  if echo "$detect_output" | grep -q '"provider_count"'; then
+  if grep -q '"provider_count"' <<< "$detect_output"; then
     pass "detect-providers.sh produces valid JSON"
   else
     fail "detect-providers.sh output missing provider_count field"

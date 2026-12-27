@@ -118,7 +118,7 @@ if "-o" not in args:
         self.assertEqual({s["model"] for s in seats}, set(MODELS))
         for seat in seats:
             self.dispatch("SKILL.md", seat["base_url"], seat["model"])
-        nim = self.detect(NVIDIA_API_KEY="nvapi-offline-fixture")["nvidia_nim"]
+        nim = self.detect(NVIDIA_API_KEY="nvapi-dummy-fixture")["nvidia_nim"]
         self.assertEqual(nim["models"], ["deepseek-ai/deepseek-v4-pro", "moonshotai/kimi-k2.6", "minimaxai/minimax-m2.7", "z-ai/glm-5.1", "qwen/qwen3.5-397b-a17b"])
         nim_example = yaml.safe_load((ROOT / "configs/provider-model-slots.nim.example.yaml").read_text())
         self.assertEqual(nim_example["seats"]["lao-tzu"]["model"], "minimaxai/minimax-m2.7")

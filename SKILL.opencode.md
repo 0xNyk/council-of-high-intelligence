@@ -280,34 +280,54 @@ Run all members **IN PARALLEL**. Each member sees ONLY the problem statement (bl
 **For `codex_exec` (OpenAI)** — run via Bash tool:
 1. Read the member's agent file at `~/.config/opencode/agents/council-{name}.md`
 2. Extract the **Identity**, **Grounding Protocol**, and relevant **Output Format** sections (trimmed — skip Analytical Method, What You See/Miss, When Deliberating)
-3. Build the full prompt with identity inlined, then run:
+3. Build the full prompt with identity inlined. **Never inline the prompt directly into the command string** — problem text containing `"`, `` ` ``, or `$(…)` would break the shell or inject commands. Write it through a quoted heredoc first:
 ```bash
-codex exec --skip-git-repo-check -c model="{model}" -c auto_approve=true "{full prompt}" </dev/null 2>/dev/null
+PROMPT_FILE="$(mktemp)"
+cat > "$PROMPT_FILE" <<'COUNCIL_PROMPT_EOF'
+{full prompt}
+COUNCIL_PROMPT_EOF
+codex exec --skip-git-repo-check -c model="{model}" -c auto_approve=true "$(cat "$PROMPT_FILE")" </dev/null 2>/dev/null
+rm -f "$PROMPT_FILE"
 ```
 4. Capture stdout as the member's output. Timeout: 60 seconds.
 
 **For `gemini_cli` (Google)** — run via Bash tool:
 1. Read and extract identity sections (same as codex_exec above)
-2. Run:
+2. Run (same quoted-heredoc pattern as codex_exec — never inline the prompt):
 ```bash
-gemini -m {model} -p "{full prompt}" 2>/dev/null
+PROMPT_FILE="$(mktemp)"
+cat > "$PROMPT_FILE" <<'COUNCIL_PROMPT_EOF'
+{full prompt}
+COUNCIL_PROMPT_EOF
+gemini -m {model} -p "$(cat "$PROMPT_FILE")" 2>/dev/null
+rm -f "$PROMPT_FILE"
 ```
 3. Capture stdout. Timeout: 60 seconds.
 
 **For `ollama_run` (Ollama)** — run via Bash tool:
 1. Read and extract identity sections (same as above)
-2. Run:
+2. Run (same quoted-heredoc pattern — never inline the prompt):
 ```bash
-ollama run {model} "{full prompt}" 2>/dev/null
+PROMPT_FILE="$(mktemp)"
+cat > "$PROMPT_FILE" <<'COUNCIL_PROMPT_EOF'
+{full prompt}
+COUNCIL_PROMPT_EOF
+ollama run {model} "$(cat "$PROMPT_FILE")" 2>/dev/null
+rm -f "$PROMPT_FILE"
 ```
 3. Capture stdout. Timeout: 120 seconds (local models are slower).
 
 **For `cursor_cli` (Cursor)** — run via Bash tool:
 1. Read and extract identity sections (same as codex_exec above).
 2. Authentication is resolved by the Cursor CLI itself (prior `cursor-agent login` or `CURSOR_API_KEY` env var) — never inline a key. If the call returns an auth error, apply the Fallback rule.
-3. Run in headless print mode, read-only (`--mode ask` keeps the member from touching the filesystem — council members only reason):
+3. Run in headless print mode, read-only (`--mode ask` keeps the member from touching the filesystem — council members only reason). Same quoted-heredoc pattern — never inline the prompt:
 ```bash
-cursor-agent -p --mode ask --model {model} --output-format text "{full prompt}" 2>/dev/null
+PROMPT_FILE="$(mktemp)"
+cat > "$PROMPT_FILE" <<'COUNCIL_PROMPT_EOF'
+{full prompt}
+COUNCIL_PROMPT_EOF
+cursor-agent -p --mode ask --model {model} --output-format text "$(cat "$PROMPT_FILE")" 2>/dev/null
+rm -f "$PROMPT_FILE"
 ```
 4. Capture stdout as the member's output. Timeout: 90 seconds.
 5. If stdout is empty or the command exits non-zero, treat as a failed call and apply the Fallback rule.
@@ -318,14 +338,17 @@ Cursor is a model **aggregator** — one binary (`cursor-agent`) serves GPT-5.x,
 1. Read and extract identity sections (same as codex_exec above).
 2. Resolve credentials at runtime: read `api_key_env` from the seat config and look up the value from the environment. If the env var is unset or empty, fall back to anthropic per the Fallback rule below — do NOT inline a placeholder.
 3. Read `base_url` from the seat config (e.g. `https://integrate.api.nvidia.com/v1` for NIM).
-4. Construct an OpenAI-compatible `/chat/completions` call:
+4. Construct an OpenAI-compatible `/chat/completions` call. The Authorization header is passed via process substitution (`-H @<(…)`) so the API key never appears in the process argv (visible to any local user via `ps`). The prompt goes through a quoted heredoc for the same reason as the CLI paths above — never splice `{full prompt}` into the double-quoted `--arg` directly:
 ```bash
 RESP="$(curl -sS --max-time {timeout_seconds} -X POST "{base_url}/chat/completions" \
-  -H "Authorization: Bearer ${!api_key_env}" \
+  -H @<(printf 'Authorization: Bearer %s\n' "${!api_key_env}") \
   -H "Content-Type: application/json" \
   -d "$(jq -nc \
        --arg model "{model}" \
-       --arg prompt "{full prompt}" \
+       --arg prompt "$(cat <<'COUNCIL_PROMPT_EOF'
+{full prompt}
+COUNCIL_PROMPT_EOF
+)" \
        --arg system "You are operating as a council member in a structured deliberation." \
        --argjson max_tokens {max_tokens} \
        '{model: $model, messages: [{role:"system",content:$system},{role:"user",content:$prompt}], temperature: 0.7, max_tokens: $max_tokens}')" \
