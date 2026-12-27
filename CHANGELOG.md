@@ -13,6 +13,10 @@ This project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **Per-seat call budget for `openai_compatible_api` seats** — optional `max_tokens` (default `4000`) and `timeout_seconds` (default `240`) in the seat config, applied to the `/chat/completions` call and enforced with `curl --max-time`. Reasoning models served through NIM spend part of `max_tokens` on reasoning; at `1200` they returned empty (`finish_reason: length`, no content) or cut-off answers on a full Round 1 prompt, and every such seat silently fell back to Anthropic. The NIM example config now sets `max_tokens: 4096` on its DeepSeek seat. Defaults are unchanged.
 
 ### Fixed
+- **`SKILL.codex.md` still passed the Cursor prompt inline** — the `cursor_cli` summary showed `cursor-agent … "{full prompt}"`, so quotes, backticks, or `$(…)` in problem text could break the command or run as shell code. It now documents the same quoted-heredoc pattern as `SKILL.md` and `SKILL.opencode.md`. `SKILL.gemini.md` has no external-seat dispatch template, so it needed no change.
+- **Checklist shellcheck coverage and regression guards** — `scripts/council-simulation-checklist.sh` now runs shellcheck on all three shell scripts, matching CI, and checks that `install.sh` rejects empty, missing, and option-like `--*-dir` values and that no `SKILL*.md` dispatch template inlines `{full prompt}` into a command line.
+- **Release notes extraction uses a literal match** — `release.yml` matches the changelog heading with `awk` `index()` instead of interpolating the tag-derived version into a regex.
+- **Star-chart workflow avoids a predictable temp path** — `star-chart.yml` writes its GraphQL payload to a `mktemp` file under `RUNNER_TEMP` and removes it on exit.
 - **Prompt text could break or inject into external-seat dispatch commands** — the `openai_compatible_api` template in `SKILL.md` and `SKILL.opencode.md` spliced `{full prompt}` into a double-quoted `jq --arg`, and the opencode CLI templates (`codex_exec`, `gemini_cli`, `ollama_run`, `cursor_cli`) passed the prompt inside double quotes directly. Quotes, backticks, and command substitutions in problem text corrupted the request or ran as shell commands. The prompt now goes through a quoted heredoc, matching the CLI paths already documented in `SKILL.md`.
 - **`SKILL.opencode.md` exposed the API key in curl's argv** — the opencode `openai_compatible_api` template passed the Authorization header directly on the command line, unlike `SKILL.md`, which uses `-H @<(…)`. It now uses the same process substitution.
 - **`install.sh` accepted an empty or option-looking `--*-dir` value** — `--claude-dir ""` targeted `/agents`, and `--claude-dir --dry-run` silently consumed `--dry-run` as the path. Both are now rejected with the existing "requires a path argument" error.
@@ -29,6 +33,9 @@ The two frontmatter drifts this validator was written to catch — Aristotle's s
 (#51) — were found and fixed independently by @xiaolai on 2026-07-06, six weeks before
 the validator existed. Both are merged. The validator's value is preventing the next
 one, not having found these.
+
+### Changed
+- **GitHub Actions checkout pins aligned** — `lint.yml`, `release.yml`, and `star-chart.yml` now use `actions/checkout` v7.0.1 (`3d3c42e5…`), the same pin as `config-integrity.yml`, with `persist-credentials: false`.
 
 ## [1.2.0] - 2026-07-04
 

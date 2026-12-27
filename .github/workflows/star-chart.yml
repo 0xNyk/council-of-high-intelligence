@@ -21,7 +21,9 @@ jobs:
       contents: write
       pull-requests: write
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Generate charts
         env:
@@ -33,6 +35,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          payload="$(mktemp "${RUNNER_TEMP}/star-chart-commit.XXXXXX")"
+          trap 'rm -f "$payload"' EXIT
           files=(assets/star-history-light.svg assets/star-history-dark.svg)
           if git diff --quiet -- "${files[@]}"; then
             echo "No chart changes."
@@ -61,8 +65,8 @@ jobs:
             --arg expected "$expected_oid" \
             --argjson additions "$additions" \
             '{query:"mutation($input:CreateCommitOnBranchInput!){createCommitOnBranch(input:$input){commit{oid}}}", variables:{input:{branch:{repositoryId:$repo, branchName:$branch}, expectedHeadOid:$expected, message:{headline:"chore: refresh star-history charts"}, fileChanges:{additions:$additions}}}}' \
-            > /tmp/star-chart-commit.json
-          gh api graphql --input /tmp/star-chart-commit.json >/dev/null
+            > "$payload"
+          gh api graphql --input "$payload" >/dev/null
           existing="$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$branch" --state open --json number --jq '.[0].number // empty')"
           if [ -z "$existing" ]; then
             gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$branch" \

@@ -156,7 +156,17 @@ Some provider archetypes are dispatched outside the host runtime's `spawn_agent`
 
 **`cursor_cli` (Cursor)** — dispatch via subprocess. Cursor is a model aggregator: one binary (`cursor-agent`) serves GPT-5.x, Claude, Gemini, and Grok families.
 
-- Run headless and read-only: `cursor-agent -p --mode ask --model {model} --output-format text "{full prompt}"`.
+- Run headless and read-only (`--mode ask` keeps the member from touching the filesystem). **Never inline the prompt directly into the command string** — problem text containing `"`, `` ` ``, or `$(…)` would break the shell or inject commands. Write it through a quoted heredoc first:
+
+```bash
+PROMPT_FILE="$(mktemp)"
+cat > "$PROMPT_FILE" <<'COUNCIL_PROMPT_EOF'
+{full prompt}
+COUNCIL_PROMPT_EOF
+cursor-agent -p --mode ask --model {model} --output-format text "$(cat "$PROMPT_FILE")" 2>/dev/null
+rm -f "$PROMPT_FILE"
+```
+
 - Auth is resolved by the CLI itself (prior `cursor-agent login` or `CURSOR_API_KEY`). Never inline a key. On auth error, mark the seat `degraded` and apply the standard fallback.
 - Empty stdout or non-zero exit → `degraded` + fallback. Per-seat timeout: 90 seconds.
 - Counts as a single provider for spread. Because Cursor can serve `claude-*` models, prefer cross-family models (`gpt-*`, `gemini-*`, `grok-*`) for any seat opposite a native `anthropic` seat in a polarity pair. Verify live IDs with `cursor-agent --list-models`.
