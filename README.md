@@ -227,6 +227,81 @@ The checklist validates persona structure, host-protocol parity, routing configu
 execution checkpoints, verdict fields, and installer behavior. Use the
 [demo session pack](demos/session-pack.md) to exercise full, quick, and duo modes.
 
+## MCP Server Integration
+
+The Council of High Intelligence can also be used as a standalone **Model Context Protocol (MCP)** server over `stdio`, exposing all 18 personas, domain triads, routing algorithms, and protocol rules to any MCP-compatible client.
+
+Install the package from a tag-pinned git release or a local checkout:
+
+```bash
+# Install from a tag-pinned release via pipx (recommended)
+pipx install "git+https://github.com/0xNyk/council-of-high-intelligence.git@v1.2.0"
+
+# Or install from a local clone
+git clone https://github.com/0xNyk/council-of-high-intelligence.git
+cd council-of-high-intelligence
+pip install -e .
+```
+
+### Client Configuration
+
+GUI applications (such as Claude Desktop or Antigravity IDE) often do not inherit your terminal's `PATH`, so point `command` to the **absolute path** of the `council` binary (e.g., `/path/to/your/project/.venv/bin/council`). Run `which council` in your activated environment to print the exact path.
+
+#### Antigravity IDE
+
+1. Open **Antigravity IDE Settings** and navigate to **Customizations**.
+2. Click **Open MCP Config** and add:
+
+```json
+{
+  "mcpServers": {
+    "council": {
+      "command": "/absolute/path/to/your/.venv/bin/council",
+      "args": ["mcp"]
+    }
+  }
+}
+```
+
+#### Claude Desktop
+
+Add the following to your `claude_desktop_config.json` (via Claude Desktop's developer settings):
+
+```json
+{
+  "mcpServers": {
+    "council": {
+      "command": "/absolute/path/to/your/.venv/bin/council",
+      "args": ["mcp"]
+    }
+  }
+}
+```
+
+#### Cursor
+
+Go to **Cursor Settings > Features > MCP**, click **Add New**, and configure:
+
+- **Type**: `command`
+- **Name**: `council`
+- **Command**: `/absolute/path/to/your/.venv/bin/council mcp`
+
+### Available Tools and Resources
+
+The server exposes 18 tools and 5 resources, acting as a **knowledge and orchestration layer**. It does *not* execute LLM calls directly; instead, it generates the structured multi-round prompts, enforces the deliberation protocols, and renders the final verdicts, allowing the client AI to execute the actual reasoning.
+
+**Key Tools:**
+- `select_panel`: Select panel members for a problem (auto/manual/triad/profile/duo)
+- `detect_providers`: Discover available LLM providers (passive local checks by default, optional `probe=True` for live verification)
+- `compute_routing`: Compute member-to-provider routing table
+- `generate_round_prompt`: Generate the exact prompts for any deliberation round
+- `parse_stances_and_tally`: Parse STANCE lines and compute the weighted vote tally
+- `render_verdict`: Render the final verdict document from structured data
+
+**Resources:**
+- `council://members`: All 18 members as structured JSON
+- `council://protocol/{mode}`: Step-by-step protocol specifications
+
 ## Repository map
 
 ```text
