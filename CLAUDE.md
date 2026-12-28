@@ -5,9 +5,10 @@
 - `SKILL.md` — coordinator protocol with execution sequence, modes, and verdict templates (canonical — feature changes land here first, then get mirrored)
 - `SKILL.codex.md` — Codex-specific council coordinator protocol (compressed mirror of SKILL.md)
 - `SKILL.gemini.md` — Gemini CLI-specific council coordinator protocol (compressed mirror of SKILL.md)
+- `SKILL.antigravity.md` — Antigravity CLI-specific council coordinator protocol (same protocol as `SKILL.gemini.md`, different host tools and paths)
 - `SKILL.opencode.md` — opencode-specific council coordinator protocol (mirror of SKILL.md)
 - `agents/council-*.md` — 19 member personas with YAML frontmatter
-- `install.sh` — installs to `~/.claude/`, optionally `~/.codex/skills/council/`, `~/.gemini/extensions/council-of-high-intelligence/`, and `~/.config/opencode/`
+- `install.sh` — installs to `~/.claude/`, optionally `~/.codex/skills/council/`, `~/.gemini/extensions/council-of-high-intelligence/`, `~/.gemini/config/plugins/council-of-high-intelligence/`, and `~/.config/opencode/`
 - `configs/` — provider/model routing templates
 - `demos/` — example prompts and scoring rubric
 - `scripts/` — validation checklist
@@ -30,8 +31,9 @@
 - Always run `./install.sh --dry-run` to verify installation
 - When changing Codex installation, also run `./install.sh --dry-run --codex`
 - When changing Gemini installation, also run `./install.sh --dry-run --gemini`
+- When changing Antigravity installation, also run `./install.sh --dry-run --antigravity`
 - When changing opencode installation, also run `./install.sh --dry-run --opencode`
-- When changing protocol features in `SKILL.md`, mirror them in `SKILL.codex.md`, `SKILL.gemini.md`, and `SKILL.opencode.md` (or document why a host is exempt) — the checklist verifies parity
+- When changing protocol features in `SKILL.md`, mirror them in `SKILL.codex.md`, `SKILL.gemini.md`, `SKILL.antigravity.md`, and `SKILL.opencode.md` (or document why a host is exempt) — the checklist verifies parity
 - Test at least one mode (full/quick/duo) after protocol changes
 
 ### Style

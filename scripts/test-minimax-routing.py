@@ -47,7 +47,7 @@ if "-o" not in args:
 ''')
         curl.chmod(0o755)
         # Prevent host CLI probes; these are unrelated to the routing under test.
-        for name in ("codex", "gemini", "ollama", "cursor-agent"):
+        for name in ("codex", "gemini", "agy", "ollama", "cursor-agent"):
             stub = self.work / name
             stub.write_text("#!/bin/sh\nexit 1\n")
             stub.chmod(0o755)

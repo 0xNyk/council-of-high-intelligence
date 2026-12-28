@@ -21,6 +21,8 @@ pass "SKILL.codex.md exists"
 pass "SKILL.gemini.md exists"
 [[ -f "SKILL.opencode.md" ]] || fail "SKILL.opencode.md is missing"
 pass "SKILL.opencode.md exists"
+[[ -f "SKILL.antigravity.md" ]] || fail "SKILL.antigravity.md is missing"
+pass "SKILL.antigravity.md exists"
 
 if compgen -G "agents/council-*.md" >/dev/null; then
   agent_count=$(compgen -G "agents/council-*.md" | wc -l | tr -d ' ')
@@ -155,18 +157,40 @@ pass "openai_compatible_api archetype wired in SKILL.gemini.md"
 grep -q "Session Metadata\|session metadata\|session_metadata" SKILL.gemini.md || fail "Session Metadata missing in SKILL.gemini.md (issue #7)"
 pass "Session Metadata referenced in SKILL.gemini.md"
 
+# --- SKILL.antigravity.md parity checks (same host-mirror rules as Gemini) ---
+
+grep -q "anonymiz" SKILL.antigravity.md || fail "Round 2 anonymization missing in SKILL.antigravity.md (issue #17)"
+pass "Round 2 anonymization wired in SKILL.antigravity.md"
+
+grep -q "Anti-conformity directive" SKILL.antigravity.md || fail "Anti-conformity directive missing in SKILL.antigravity.md (issue #19)"
+pass "Anti-conformity directive present in SKILL.antigravity.md"
+
+grep -q -i "chairman" SKILL.antigravity.md || fail "Chairman role missing in SKILL.antigravity.md (issue #18)"
+pass "Chairman role wired in SKILL.antigravity.md"
+
+grep -q "Acceptable Compromises" SKILL.antigravity.md || fail "Acceptable Compromises missing in SKILL.antigravity.md (issue #21)"
+grep -q "Kill Criteria" SKILL.antigravity.md || fail "Kill Criteria missing in SKILL.antigravity.md (issue #21)"
+grep -q "Concrete Next Step" SKILL.antigravity.md || fail "Concrete Next Step missing in SKILL.antigravity.md (issue #21)"
+pass "Verdict actionability sections present in SKILL.antigravity.md"
+
+grep -q "openai_compatible_api\|openai-compatible\|OpenAI-Compatible" SKILL.antigravity.md || fail "openai_compatible_api archetype missing in SKILL.antigravity.md (issue #16)"
+pass "openai_compatible_api archetype wired in SKILL.antigravity.md"
+
+grep -q "Session Metadata\|session metadata\|session_metadata" SKILL.antigravity.md || fail "Session Metadata missing in SKILL.antigravity.md (issue #7)"
+pass "Session Metadata referenced in SKILL.antigravity.md"
+
 # --- Structured stance / weighted tally parity (PR #36) ---
-# All three coordinator files must carry the STANCE line, the Vote Tally
+# These coordinator files must carry the STANCE line, the Vote Tally
 # verdict field, and the 1.5x domain-weight seat. This is the check that
 # would have caught the Gemini regression.
 
-for skill_file in SKILL.md SKILL.codex.md SKILL.gemini.md; do
+for skill_file in SKILL.md SKILL.codex.md SKILL.gemini.md SKILL.antigravity.md; do
   grep -q "STANCE:" "${skill_file}" || fail "Structured STANCE line missing in ${skill_file} (PR #36)"
   grep -q "Vote Tally" "${skill_file}" || fail "Vote Tally verdict field missing in ${skill_file} (PR #36)"
   grep -q "1\.5" "${skill_file}" || fail "1.5x domain-weight seat missing in ${skill_file} (PR #36)"
   grep -q "2/3" "${skill_file}" || fail "2/3 consensus threshold missing in ${skill_file} (PR #36)"
 done
-pass "Structured stance + weighted tally present in all three SKILL files"
+pass "Structured stance + weighted tally present in the Claude, Codex, Gemini, and Antigravity SKILL files"
 
 # NOTE: SKILL.opencode.md is existence/lint/install-guarded only for now. It was
 # authored from a pre-v1.2.0 base and still lacks E3 (reasoning_method), E9
@@ -302,7 +326,7 @@ trap 'rm -rf "${TMP_LOG_DIR}"' EXIT
 # install.sh must reject an empty or option-like value for every --*-dir flag
 # (fixed in #99). HOME points into the temp dir so a regression cannot touch a
 # real install target.
-for dir_flag in --claude-dir --codex-dir --gemini-dir --opencode-dir; do
+for dir_flag in --claude-dir --codex-dir --gemini-dir --antigravity-dir --opencode-dir; do
   if HOME="${TMP_LOG_DIR}/home" ./install.sh --dry-run "${dir_flag}" "" >"${TMP_LOG_DIR}/dir-flag.log" 2>&1; then
     fail "install.sh accepted an empty value for ${dir_flag}"
   fi
@@ -323,13 +347,13 @@ pass "install.sh rejects empty, missing, and option-like --*-dir values"
 # occurrence is a line holding nothing but the placeholder, i.e. the body of a
 # quoted heredoc. Prose that names the placeholder in backticks is fine.
 prompt_leaks=""
-for skill_file in SKILL.md SKILL.codex.md SKILL.gemini.md SKILL.opencode.md; do
+for skill_file in SKILL.md SKILL.codex.md SKILL.gemini.md SKILL.antigravity.md SKILL.opencode.md; do
   while IFS= read -r prompt_line; do
     trimmed="${prompt_line#"${prompt_line%%[![:space:]]*}"}"
     trimmed="${trimmed%"${trimmed##*[![:space:]]}"}"
     [[ "${trimmed}" == "{full prompt}" ]] && continue
     if [[ "${prompt_line}" == *"\"{full prompt}\""* || "${prompt_line}" == *"'{full prompt}'"* ]] \
-      || grep -Eq '(cursor-agent|codex exec|gemini |ollama run|--arg prompt)' <<< "${prompt_line}"; then
+      || grep -Eq '(cursor-agent|codex exec|gemini |agy |ollama run|--arg prompt)' <<< "${prompt_line}"; then
       prompt_leaks+="${skill_file}: ${trimmed}"$'\n'
     fi
   done < <(grep -F '{full prompt}' "${skill_file}" || true)
@@ -402,6 +426,33 @@ for installed_agent in "${installed_opencode_agents[@]}"; do
   fi
 done
 pass "all opencode agents were converted and validated in an isolated target"
+
+./install.sh --dry-run --antigravity >"${TMP_LOG_DIR}/dry-run-antigravity.log"
+pass "install.sh --dry-run --antigravity completed"
+
+grep -q "plugin.json" "${TMP_LOG_DIR}/dry-run-antigravity.log" || fail "antigravity dry-run output missing plugin.json manifest step"
+pass "Antigravity install manifest step present"
+
+ANTIGRAVITY_PLUGIN_PATH=".gemini/config/plugins/council-of-high-intelligence"
+HOME="${TMP_LOG_DIR}/antigravity-home" ./install.sh --antigravity-only >"${TMP_LOG_DIR}/install-antigravity.log"
+ANTIGRAVITY_PLUGIN_ROOT="${TMP_LOG_DIR}/antigravity-home/${ANTIGRAVITY_PLUGIN_PATH}"
+python3 -c 'import json, sys; assert json.load(open(sys.argv[1]))["name"] == "council-of-high-intelligence"' "${ANTIGRAVITY_PLUGIN_ROOT}/plugin.json" || fail "antigravity plugin.json is invalid"
+cmp -s SKILL.antigravity.md "${ANTIGRAVITY_PLUGIN_ROOT}/skills/council/SKILL.md" || fail "antigravity skill was not installed in the default plugin directory"
+grep -Fq "${ANTIGRAVITY_PLUGIN_PATH}/skills/council/agents/" SKILL.antigravity.md || fail "SKILL.antigravity.md does not point at the installed persona files"
+installed_antigravity_agents=$(compgen -G "${ANTIGRAVITY_PLUGIN_ROOT}/skills/council/agents/council-*.md" | wc -l | tr -d ' ')
+[[ "${installed_antigravity_agents}" -eq "${agent_count}" ]] || fail "antigravity installed ${installed_antigravity_agents}/${agent_count} persona files"
+pass "install.sh completed a real isolated Antigravity installation"
+
+# Detection must take model IDs from the CLI and treat an empty list as unavailable.
+mkdir -p "${TMP_LOG_DIR}/bin"
+printf '#!/bin/sh\nprintf "Fetching available models...\\ngemini-test-high\\tTest (High)\\ngemini-test-low\\tTest (Low)\\n"\n' >"${TMP_LOG_DIR}/bin/agy"
+chmod +x "${TMP_LOG_DIR}/bin/agy"
+PATH="${TMP_LOG_DIR}/bin:${PATH}" ./scripts/detect-providers.sh >"${TMP_LOG_DIR}/detect-agy.json"
+grep -q '"name":"antigravity","available":true,.*"models":\["gemini-test-high","gemini-test-low"\]' "${TMP_LOG_DIR}/detect-agy.json" || fail "agy models were not detected"
+printf '#!/bin/sh\nexit 1\n' >"${TMP_LOG_DIR}/bin/agy"
+PATH="${TMP_LOG_DIR}/bin:${PATH}" ./scripts/detect-providers.sh >"${TMP_LOG_DIR}/detect-agy.json"
+grep -q '"name":"antigravity","available":false' "${TMP_LOG_DIR}/detect-agy.json" || fail "agy without a model list was reported as available"
+pass "Antigravity detection follows the live model list"
 
 echo
 echo "Checklist complete."
